@@ -6,6 +6,7 @@ import {
     formatDeadline,
     KHC,
     getLatestHwEnable,
+    getRecentTasksEnable,
     CUR_VER
 } from './common.js';
 
@@ -295,7 +296,7 @@ export function resetRecentTaskFlag() {
 
 export function applyRecentTasks() {
     if (recentTaskApplied) return;
-    if (!getLatestHwEnable()) return;
+    if (!getRecentTasksEnable()) return;
     getRecentHomeworkList(3).then(list => {
         const rows = document.querySelectorAll('section.hp-panel .hp-task-row');
         if (!rows.length || list.length < 2) return;

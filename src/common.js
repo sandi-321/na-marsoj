@@ -8,12 +8,13 @@ export const KREDIRECT = 'na_redirect_enable';
 export const KP_EN = 'na_partial_enable';
 export const KF_EN = 'na_fail_enable';
 export const KLHE = 'na_latest_hw_enable';
+export const KLRT = 'na-recent-tasks-enable';
 export const KHC = 'na_my_class_cid';
 export const K_UPDATE_INFO = 'na_update_info';
 export const K_AUTO_CHECK = 'na_last_auto_check';
 
 // ======== 版本与更新源 ========
-export const CUR_VER = '2.9.60';
+export const CUR_VER = '2.9.61';
 export const UPDATE_SOURCES = [
     'https://fastly.jsdelivr.net/gh/sandi-321/na-marsoj@main/dist/na-marsoj.user.js',
     'https://cdn.jsdelivr.net/gh/sandi-321/na-marsoj@main/dist/na-marsoj.user.js',
@@ -113,6 +114,10 @@ export function getFailEnable() {
 
 export function getLatestHwEnable() {
     return localStorage.getItem(KLHE) !== 'false';
+}
+
+export function getRecentTasksEnable() {
+    return localStorage.getItem(KLRT) !== 'false';
 }
 
 // ======== 颜色样式 ========

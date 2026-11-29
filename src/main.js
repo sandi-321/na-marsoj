@@ -10,9 +10,10 @@ import {
     getPartialEnable,
     getFailEnable,
     getLatestHwEnable,
+    getRecentTasksEnable,
     applyColorStyle,
     toast,
-    KT, KH, KR, KREDIRECT, KP_EN, KF_EN, KLHE, KHC,
+    KT, KH, KR, KREDIRECT, KP_EN, KF_EN, KLHE, KLRT, KHC,
     U1, U2, OPTS
 } from './common.js';
 import { autoCheckUpdate, renderUpdateSection } from './update.js';
@@ -137,6 +138,7 @@ function settings() {
     const chkPartial = el('input', { type: 'checkbox', checked: getPartialEnable() });
     const chkFail = el('input', { type: 'checkbox', checked: getFailEnable() });
     const chkLatestHw = el('input', { type: 'checkbox', checked: getLatestHwEnable() });
+    const chkRecentTasks = el('input', { type: 'checkbox', checked: getRecentTasksEnable() });
 
     const rowTime = el('div', { className: 'na-rw' });
     rowTime.append(el('label', { textContent: '提示框自动关闭时间 (0 为不自动关闭)' }), el('div', { className: 'na-ig' }, inp, el('span', { textContent: '秒' })));
@@ -145,7 +147,10 @@ function settings() {
     const lblLatestHw = el('label', { style: 'display:flex;align-items:center;gap:8px;cursor:pointer;font-size:13px;color:#555;margin-top:8px' });
     lblLatestHw.append(chkLatestHw, el('span', { textContent: '首页待完成作业优化' }));
     const rowLatestHw = el('div', { className: 'na-rw' }); rowLatestHw.append(lblLatestHw);
-    const secBasic = el('div', { className: 'na-cat-section active' }); secBasic.append(rowTime, rowAddr, rowLatestHw);
+    const lblRecentTasks = el('label', { style: 'display:flex;align-items:center;gap:8px;cursor:pointer;font-size:13px;color:#555;margin-top:8px' });
+    lblRecentTasks.append(chkRecentTasks, el('span', { textContent: '首页近期任务优化' }));
+    const rowRecentTasks = el('div', { className: 'na-rw' }); rowRecentTasks.append(lblRecentTasks);
+    const secBasic = el('div', { className: 'na-cat-section active' }); secBasic.append(rowTime, rowAddr, rowLatestHw, rowRecentTasks);
 
     const lblRedirect = el('label', { style: 'display:flex;align-items:center;gap:8px;cursor:pointer;font-size:13px;color:#555' });
     lblRedirect.append(chkRedirect, el('span', { textContent: '启用作业状态重定向（点击跳转到提交记录）' }));
@@ -164,7 +169,8 @@ function settings() {
     btnDefault.onclick = () => {
         inp.value = 3; sel = U1; tt.textContent = OPTS[0].t; dm.querySelectorAll('.na-di').forEach(x => x.classList.remove('active')); dm.querySelector('.na-di').classList.add('active');
         chkRedirect.checked = true; chkPartial.checked = true; chkFail.checked = true; chkLatestHw.checked = true;
-        localStorage.setItem(KT, 3000); localStorage.setItem(KH, U1); localStorage.setItem(KREDIRECT, 'true'); localStorage.setItem(KP_EN, 'true'); localStorage.setItem(KF_EN, 'true'); localStorage.setItem(KLHE, 'true'); localStorage.removeItem(KHC);
+        chkRecentTasks.checked = true;
+        localStorage.setItem(KT, 3000); localStorage.setItem(KH, U1); localStorage.setItem(KREDIRECT, 'true'); localStorage.setItem(KP_EN, 'true'); localStorage.setItem(KF_EN, 'true'); localStorage.setItem(KLHE, 'true'); localStorage.setItem(KLRT, 'true'); localStorage.removeItem(KHC);
         applyColorStyle(); resetLatestHwFlag(); resetRecentTaskFlag(); init(); toast('已恢复默认值');
     };
     const rowData = el('div', { className: 'na-rw' }); rowData.append(el('label', { textContent: '缓存与重置', style: 'color:#999;font-size:12px' }), el('div', { style: 'display:flex;gap:8px' }, btnClear, btnDefault));
@@ -198,6 +204,7 @@ function settings() {
     cb.onclick = closeSettings; btnCancel.onclick = closeSettings;
     btnSave.onclick = () => {
         localStorage.setItem(KT, pMs()); localStorage.setItem(KH, sel); localStorage.setItem(KREDIRECT, chkRedirect.checked ? 'true' : 'false'); localStorage.setItem(KP_EN, chkPartial.checked ? 'true' : 'false'); localStorage.setItem(KF_EN, chkFail.checked ? 'true' : 'false'); localStorage.setItem(KLHE, chkLatestHw.checked ? 'true' : 'false');
+        localStorage.setItem(KLRT, chkRecentTasks.checked ? 'true' : 'false');
         applyColorStyle(); resetLatestHwFlag(); resetRecentTaskFlag(); init(); closeSettings(); toast('已保存');
     };
     document.body.append(md);

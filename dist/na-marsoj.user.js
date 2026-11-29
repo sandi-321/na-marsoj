@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Na MarsOJ
 // @namespace    http://tampermonkey.net/
-// @version      2.9.60
+// @version      2.9.61
 // @author       sandi_123
 // @match        *://marsoj.cn/*
 // @description  这是一个非常强大的MarsOJ优化脚本。
@@ -132,6 +132,9 @@
   function getLatestHwEnable() {
     return localStorage.getItem(KLHE) !== "false";
   }
+  function getRecentTasksEnable() {
+    return localStorage.getItem(KLRT) !== "false";
+  }
   function applyColorStyle() {
     let style = document.getElementById("na-color-style");
     let css = "";
@@ -177,7 +180,7 @@
     run();
     return end;
   }
-  var KT, KH, KR, KREDIRECT, KP_EN, KF_EN, KLHE, KHC, K_UPDATE_INFO, K_AUTO_CHECK, CUR_VER, UPDATE_SOURCES, U1, U2, OPTS, GM_xmlhttpRequest;
+  var KT, KH, KR, KREDIRECT, KP_EN, KF_EN, KLHE, KLRT, KHC, K_UPDATE_INFO, K_AUTO_CHECK, CUR_VER, UPDATE_SOURCES, U1, U2, OPTS, GM_xmlhttpRequest;
   var init_common = __esm({
     "src/common.js"() {
       KT = "na_t";
@@ -187,10 +190,11 @@
       KP_EN = "na_partial_enable";
       KF_EN = "na_fail_enable";
       KLHE = "na_latest_hw_enable";
+      KLRT = "na-recent-tasks-enable";
       KHC = "na_my_class_cid";
       K_UPDATE_INFO = "na_update_info";
       K_AUTO_CHECK = "na_last_auto_check";
-      CUR_VER = "2.9.60";
+      CUR_VER = "2.9.61";
       UPDATE_SOURCES = [
         "https://fastly.jsdelivr.net/gh/sandi-321/na-marsoj@main/dist/na-marsoj.user.js",
         "https://cdn.jsdelivr.net/gh/sandi-321/na-marsoj@main/dist/na-marsoj.user.js",
@@ -618,7 +622,7 @@
   }
   function applyRecentTasks() {
     if (recentTaskApplied) return;
-    if (!getLatestHwEnable()) return;
+    if (!getRecentTasksEnable()) return;
     getRecentHomeworkList(3).then((list) => {
       const rows = document.querySelectorAll("section.hp-panel .hp-task-row");
       if (!rows.length || list.length < 2) return;
@@ -794,6 +798,7 @@
         const chkPartial = el("input", { type: "checkbox", checked: getPartialEnable() });
         const chkFail = el("input", { type: "checkbox", checked: getFailEnable() });
         const chkLatestHw = el("input", { type: "checkbox", checked: getLatestHwEnable() });
+        const chkRecentTasks = el("input", { type: "checkbox", checked: getRecentTasksEnable() });
         const rowTime = el("div", { className: "na-rw" });
         rowTime.append(el("label", { textContent: "\u63D0\u793A\u6846\u81EA\u52A8\u5173\u95ED\u65F6\u95F4 (0 \u4E3A\u4E0D\u81EA\u52A8\u5173\u95ED)" }), el("div", { className: "na-ig" }, inp, el("span", { textContent: "\u79D2" })));
         const rowAddr = el("div", { className: "na-rw" });
@@ -802,8 +807,12 @@
         lblLatestHw.append(chkLatestHw, el("span", { textContent: "\u9996\u9875\u5F85\u5B8C\u6210\u4F5C\u4E1A\u4F18\u5316" }));
         const rowLatestHw = el("div", { className: "na-rw" });
         rowLatestHw.append(lblLatestHw);
+        const lblRecentTasks = el("label", { style: "display:flex;align-items:center;gap:8px;cursor:pointer;font-size:13px;color:#555;margin-top:8px" });
+        lblRecentTasks.append(chkRecentTasks, el("span", { textContent: "\u9996\u9875\u8FD1\u671F\u4EFB\u52A1\u4F18\u5316" }));
+        const rowRecentTasks = el("div", { className: "na-rw" });
+        rowRecentTasks.append(lblRecentTasks);
         const secBasic = el("div", { className: "na-cat-section active" });
-        secBasic.append(rowTime, rowAddr, rowLatestHw);
+        secBasic.append(rowTime, rowAddr, rowLatestHw, rowRecentTasks);
         const lblRedirect = el("label", { style: "display:flex;align-items:center;gap:8px;cursor:pointer;font-size:13px;color:#555" });
         lblRedirect.append(chkRedirect, el("span", { textContent: "\u542F\u7528\u4F5C\u4E1A\u72B6\u6001\u91CD\u5B9A\u5411\uFF08\u70B9\u51FB\u8DF3\u8F6C\u5230\u63D0\u4EA4\u8BB0\u5F55\uFF09" }));
         const rowRedirect = el("div", { className: "na-rw" });
@@ -835,12 +844,14 @@
           chkPartial.checked = true;
           chkFail.checked = true;
           chkLatestHw.checked = true;
+          chkRecentTasks.checked = true;
           localStorage.setItem(KT, 3e3);
           localStorage.setItem(KH, U1);
           localStorage.setItem(KREDIRECT, "true");
           localStorage.setItem(KP_EN, "true");
           localStorage.setItem(KF_EN, "true");
           localStorage.setItem(KLHE, "true");
+          localStorage.setItem(KLRT, "true");
           localStorage.removeItem(KHC);
           applyColorStyle();
           resetLatestHwFlag();
@@ -896,6 +907,7 @@
           localStorage.setItem(KP_EN, chkPartial.checked ? "true" : "false");
           localStorage.setItem(KF_EN, chkFail.checked ? "true" : "false");
           localStorage.setItem(KLHE, chkLatestHw.checked ? "true" : "false");
+          localStorage.setItem(KLRT, chkRecentTasks.checked ? "true" : "false");
           applyColorStyle();
           resetLatestHwFlag();
           resetRecentTaskFlag();
