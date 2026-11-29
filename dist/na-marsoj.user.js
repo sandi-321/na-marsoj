@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Na MarsOJ
 // @namespace    http://tampermonkey.net/
-// @version      2.9.59
+// @version      2.9.60
 // @author       sandi_123
 // @match        *://marsoj.cn/*
 // @description  这是一个非常强大的MarsOJ优化脚本。
@@ -190,7 +190,7 @@
       KHC = "na_my_class_cid";
       K_UPDATE_INFO = "na_update_info";
       K_AUTO_CHECK = "na_last_auto_check";
-      CUR_VER = "2.9.59";
+      CUR_VER = "2.9.60";
       UPDATE_SOURCES = [
         "https://fastly.jsdelivr.net/gh/sandi-321/na-marsoj@main/dist/na-marsoj.user.js",
         "https://cdn.jsdelivr.net/gh/sandi-321/na-marsoj@main/dist/na-marsoj.user.js",
@@ -314,6 +314,7 @@
     _myClassCache = null;
     _latestHomeworkCache = null;
     _firstClassCache = null;
+    _recentListCache = null;
     latestHwApplied = false;
     localStorage.removeItem(KHC);
   }
@@ -453,6 +454,46 @@
       });
     });
   }
+  function getRecentHomeworkList(limit = 3) {
+    if (_recentListCache) return Promise.resolve(_recentListCache.slice(0, limit));
+    return getMyClassCid().then((cid) => {
+      if (!cid) return [];
+      const url = `https://marsoj.cn/homework?tab=class&mode=personal&cid=${cid}&time=all&progress=all&sort=recent&scope=linked&page=1&pageSize=20`;
+      return new Promise((resolve) => {
+        GM_xmlhttpRequest({
+          method: "GET",
+          url: addCacheBuster(url),
+          headers: { "Cache-Control": "no-cache", "Pragma": "no-cache" },
+          anonymous: false,
+          onload: async (res) => {
+            const text = res.responseText || "";
+            if (/<input[^>]*type=["']?password/i.test(text)) return resolve([]);
+            try {
+              const doc = new DOMParser().parseFromString(text, "text/html");
+              const links = [...doc.querySelectorAll('a[href^="/homework/"]')].filter((a) => /\/homework\/[0-9a-f]{24}/.test(a.getAttribute("href")) && !a.classList.contains("nav__item") && !a.closest("nav, header"));
+              const seen = /* @__PURE__ */ new Set(), ids = [];
+              for (const a of links) {
+                const m = a.getAttribute("href").match(/\/homework\/([0-9a-f]{24})/);
+                if (m && !seen.has(m[1])) {
+                  seen.add(m[1]);
+                  ids.push({ id: m[1], title: a.textContent.trim().slice(0, 40) });
+                }
+              }
+              const list = await Promise.all(ids.slice(0, limit).map(async (item) => {
+                const detail = await getHomeworkDeadlineFromDetail(item.id);
+                return { id: item.id, title: item.title, deadline: formatDeadline(detail.deadline) };
+              }));
+              _recentListCache = list;
+              resolve(list.slice(0, limit));
+            } catch (e) {
+              resolve([]);
+            }
+          },
+          onerror: () => resolve([])
+        });
+      });
+    });
+  }
   function getFirstClassId() {
     if (_firstClassCache) return Promise.resolve(_firstClassCache);
     const pick = (doc) => {
@@ -572,7 +613,39 @@
     `;
     emptyDiv.replaceWith(newDiv);
   }
-  var _myClassCache, _latestHomeworkCache, _firstClassCache, latestHwApplied;
+  function resetRecentTaskFlag() {
+    recentTaskApplied = false;
+  }
+  function applyRecentTasks() {
+    if (recentTaskApplied) return;
+    if (!getLatestHwEnable()) return;
+    getRecentHomeworkList(3).then((list) => {
+      const rows = document.querySelectorAll("section.hp-panel .hp-task-row");
+      if (!rows.length || list.length < 2) return;
+      const targets = [list[1], list[2]];
+      rows.forEach((row, i) => {
+        const hw = targets[i];
+        if (!hw) return;
+        const body = row.querySelector(".hp-row-body");
+        if (!body) return;
+        const titleA = body.querySelector("h3 a");
+        if (titleA) {
+          if (titleA.textContent !== hw.title) titleA.textContent = hw.title;
+          if (!titleA.getAttribute("href").includes("/homework/" + hw.id))
+            titleA.setAttribute("href", "/homework/" + hw.id);
+        }
+        const metas = body.querySelectorAll(".hp-meta span");
+        if (metas[1] && hw.deadline && metas[1].textContent !== hw.deadline)
+          metas[1].textContent = hw.deadline;
+        const btn = row.querySelector(".hp-button");
+        if (btn && !btn.getAttribute("href").includes("/homework/" + hw.id))
+          btn.setAttribute("href", "/homework/" + hw.id);
+      });
+      recentTaskApplied = true;
+    }).catch(() => {
+    });
+  }
+  var _myClassCache, _latestHomeworkCache, _firstClassCache, latestHwApplied, _recentListCache, recentTaskApplied;
   var init_homework = __esm({
     "src/homework.js"() {
       init_common();
@@ -580,6 +653,8 @@
       _latestHomeworkCache = null;
       _firstClassCache = null;
       latestHwApplied = false;
+      _recentListCache = null;
+      recentTaskApplied = false;
     }
   });
 
@@ -769,6 +844,7 @@
           localStorage.removeItem(KHC);
           applyColorStyle();
           resetLatestHwFlag();
+          resetRecentTaskFlag();
           init();
           toast("\u5DF2\u6062\u590D\u9ED8\u8BA4\u503C");
         };
@@ -822,6 +898,7 @@
           localStorage.setItem(KLHE, chkLatestHw.checked ? "true" : "false");
           applyColorStyle();
           resetLatestHwFlag();
+          resetRecentTaskFlag();
           init();
           closeSettings();
           toast("\u5DF2\u4FDD\u5B58");
@@ -852,6 +929,7 @@
           }
         }
         applyLatestHomework();
+        applyRecentTasks();
         replaceBulletin();
         const dm = document.querySelector('li.nav__list-item[data-dropdown-target="#menu-nav-domain"]');
         if (dm && !document.getElementById("na-st")) dm.replaceWith(el("li", { id: "na-st", className: "nav__list-item" }, el("a", { href: "javascript:;", className: "nav__item", textContent: "Na MarsOJ \u8BBE\u7F6E", onclick: (e) => {
@@ -891,6 +969,7 @@
         clearTimeout(obsTimer);
         obsTimer = setTimeout(() => {
           resetLatestHwFlag();
+          resetRecentTaskFlag();
           init();
         }, 200);
       }).observe(document.body, { childList: true, subtree: true });

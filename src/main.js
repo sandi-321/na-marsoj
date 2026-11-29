@@ -19,9 +19,11 @@ import { autoCheckUpdate, renderUpdateSection } from './update.js';
 import {
     getFirstClassId,
     applyLatestHomework,
+    applyRecentTasks,
     replaceBulletin,
     clearHomeworkCaches,
-    resetLatestHwFlag
+    resetLatestHwFlag,
+    resetRecentTaskFlag
 } from './homework.js';
 
 // 初始化 GM_* fallback
@@ -163,7 +165,7 @@ function settings() {
         inp.value = 3; sel = U1; tt.textContent = OPTS[0].t; dm.querySelectorAll('.na-di').forEach(x => x.classList.remove('active')); dm.querySelector('.na-di').classList.add('active');
         chkRedirect.checked = true; chkPartial.checked = true; chkFail.checked = true; chkLatestHw.checked = true;
         localStorage.setItem(KT, 3000); localStorage.setItem(KH, U1); localStorage.setItem(KREDIRECT, 'true'); localStorage.setItem(KP_EN, 'true'); localStorage.setItem(KF_EN, 'true'); localStorage.setItem(KLHE, 'true'); localStorage.removeItem(KHC);
-        applyColorStyle(); resetLatestHwFlag(); init(); toast('已恢复默认值');
+        applyColorStyle(); resetLatestHwFlag(); resetRecentTaskFlag(); init(); toast('已恢复默认值');
     };
     const rowData = el('div', { className: 'na-rw' }); rowData.append(el('label', { textContent: '缓存与重置', style: 'color:#999;font-size:12px' }), el('div', { style: 'display:flex;gap:8px' }, btnClear, btnDefault));
     const secData = el('div', { className: 'na-cat-section' }); secData.append(rowData);
@@ -196,7 +198,7 @@ function settings() {
     cb.onclick = closeSettings; btnCancel.onclick = closeSettings;
     btnSave.onclick = () => {
         localStorage.setItem(KT, pMs()); localStorage.setItem(KH, sel); localStorage.setItem(KREDIRECT, chkRedirect.checked ? 'true' : 'false'); localStorage.setItem(KP_EN, chkPartial.checked ? 'true' : 'false'); localStorage.setItem(KF_EN, chkFail.checked ? 'true' : 'false'); localStorage.setItem(KLHE, chkLatestHw.checked ? 'true' : 'false');
-        applyColorStyle(); resetLatestHwFlag(); init(); closeSettings(); toast('已保存');
+        applyColorStyle(); resetLatestHwFlag(); resetRecentTaskFlag(); init(); closeSettings(); toast('已保存');
     };
     document.body.append(md);
     getFirstClassId().then(cid => {
@@ -222,6 +224,7 @@ function init() {
         }
     }
     applyLatestHomework();
+    applyRecentTasks();
     replaceBulletin();
     const dm = document.querySelector('li.nav__list-item[data-dropdown-target="#menu-nav-domain"]');
     if (dm && !document.getElementById('na-st')) dm.replaceWith(el('li', { id: 'na-st', className: 'nav__list-item' }, el('a', { href: 'javascript:;', className: 'nav__item', textContent: 'Na MarsOJ 设置', onclick: e => { e.preventDefault(); settings(); } })));
@@ -255,6 +258,7 @@ new MutationObserver(() => {
     clearTimeout(obsTimer);
     obsTimer = setTimeout(() => {
         resetLatestHwFlag();
+        resetRecentTaskFlag();
         init();
     }, 200);
 }).observe(document.body, { childList: true, subtree: true });
