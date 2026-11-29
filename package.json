@@ -4,7 +4,8 @@
   "description": "MarsOJ 的油猴脚本，提供作业状态跳转、颜色标识、首页作业优化、公告替换和自动更新等功能。",
   "main": "build.js",
   "scripts": {
-    "build": "node build.js"
+    "build": "node build.js",
+    "bump": "node bump-version.js"
   },
   "repository": {
     "type": "git",
