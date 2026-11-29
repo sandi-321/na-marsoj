@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Na MarsOJ
 // @namespace    http://tampermonkey.net/
-// @version      2.9.58
+// @version      2.9.59
 // @author       sandi_123
 // @match        *://marsoj.cn/*
 // @description  这是一个非常强大的MarsOJ优化脚本。
@@ -190,7 +190,7 @@
       KHC = "na_my_class_cid";
       K_UPDATE_INFO = "na_update_info";
       K_AUTO_CHECK = "na_last_auto_check";
-      CUR_VER = "2.9.58";
+      CUR_VER = "2.9.59";
       UPDATE_SOURCES = [
         "https://fastly.jsdelivr.net/gh/sandi-321/na-marsoj@main/dist/na-marsoj.user.js",
         "https://cdn.jsdelivr.net/gh/sandi-321/na-marsoj@main/dist/na-marsoj.user.js",

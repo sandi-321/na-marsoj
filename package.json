@@ -1,6 +1,6 @@
 {
   "name": "na-marsoj",
-  "version": "2.9.58",
+  "version": "2.9.59",
   "description": "MarsOJ 的油猴脚本，提供作业状态跳转、颜色标识、首页作业优化、公告替换和自动更新等功能。",
   "main": "build.js",
   "scripts": {
