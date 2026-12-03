@@ -14,7 +14,7 @@ export const K_UPDATE_INFO = 'na_update_info';
 export const K_AUTO_CHECK = 'na_last_auto_check';
 
 // ======== 版本与更新源 ========
-export const CUR_VER = '2.9.61';
+export const CUR_VER = '2.9.62';
 export const UPDATE_SOURCES = [
     'https://fastly.jsdelivr.net/gh/sandi-321/na-marsoj@main/dist/na-marsoj.user.js',
     'https://cdn.jsdelivr.net/gh/sandi-321/na-marsoj@main/dist/na-marsoj.user.js',

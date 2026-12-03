@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Na MarsOJ
 // @namespace    http://tampermonkey.net/
-// @version      2.9.61
+// @version      2.9.62
 // @author       sandi_123
 // @match        *://marsoj.cn/*
 // @description  这是一个非常强大的MarsOJ优化脚本。
@@ -194,7 +194,7 @@
       KHC = "na_my_class_cid";
       K_UPDATE_INFO = "na_update_info";
       K_AUTO_CHECK = "na_last_auto_check";
-      CUR_VER = "2.9.61";
+      CUR_VER = "2.9.62";
       UPDATE_SOURCES = [
         "https://fastly.jsdelivr.net/gh/sandi-321/na-marsoj@main/dist/na-marsoj.user.js",
         "https://cdn.jsdelivr.net/gh/sandi-321/na-marsoj@main/dist/na-marsoj.user.js",
@@ -927,9 +927,9 @@
         });
       }
       function init() {
-        var _a;
-        if (!document.querySelector('#menu-nav-user a[href^="/user/"]')) return;
-        const hw = document.querySelector('a.nav__item[href*="/homework"]');
+        const userLink = document.querySelector('.mp-account-link[href^="/user/"]') || document.querySelector('a[href^="/user/"]');
+        const hasUser = !!userLink;
+        const hw = document.querySelector('a.nav__item[href*="/homework"]') || document.querySelector('a[href*="/homework"]');
         if (hw) {
           const target = getH();
           if (target === "na_first_class") {
@@ -943,24 +943,36 @@
         applyLatestHomework();
         applyRecentTasks();
         replaceBulletin();
-        const dm = document.querySelector('li.nav__list-item[data-dropdown-target="#menu-nav-domain"]');
-        if (dm && !document.getElementById("na-st")) dm.replaceWith(el("li", { id: "na-st", className: "nav__list-item" }, el("a", { href: "javascript:;", className: "nav__item", textContent: "Na MarsOJ \u8BBE\u7F6E", onclick: (e) => {
-          e.preventDefault();
-          settings();
-        } })));
+        if (!document.getElementById("na-st")) {
+          const domainItem = document.querySelector('li.nav__list-item[data-dropdown-target="#menu-nav-domain"]');
+          const settingsLi = el(
+            "li",
+            { id: "na-st", className: "nav__list-item" },
+            el("a", { href: "javascript:;", className: "nav__item", textContent: "Na MarsOJ \u8BBE\u7F6E", onclick: (e) => {
+              e.preventDefault();
+              settings();
+            } })
+          );
+          if (domainItem) {
+            domainItem.replaceWith(settingsLi);
+          } else {
+            const secondaryNav = document.querySelector("ol.nav__list--secondary");
+            if (secondaryNav) secondaryNav.appendChild(settingsLi);
+          }
+        }
         document.querySelectorAll(".au-state:not([data-na])").forEach((elem) => {
           elem.dataset.na = "1";
           if (/未提交|未开始/.test(elem.textContent)) return;
           markStatus(elem);
         });
-        if (getRedirectEnable()) {
-          const uid = (_a = document.querySelector('#menu-nav-user a[href^="/user/"],a.nav__item[href^="/user/"]')) == null ? void 0 : _a.getAttribute("href").split("/").pop();
+        if (hasUser && getRedirectEnable()) {
+          const uid = (userLink.getAttribute("href") || "").split("/").pop();
           if (uid) {
             const c = getRC();
             document.querySelectorAll("span.au-state[data-na]").forEach((sp) => {
-              var _a2;
+              var _a;
               if (/未提交|未开始/.test(sp.textContent)) return;
-              const lk = (_a2 = sp.closest("tr")) == null ? void 0 : _a2.querySelector(".au-problem-title a");
+              const lk = (_a = sp.closest("tr")) == null ? void 0 : _a.querySelector(".au-problem-title a");
               if (!lk) return;
               const u = new URL(lk.href, location.origin), pid = u.pathname.split("/").pop(), tid = u.searchParams.get("tid") || "", key = `${uid}_${tid}_${pid}`, ok = sp.classList.contains("au-accepted"), h = c[key];
               if ((h == null ? void 0 : h.id) && (h.ok || !ok && Date.now() - h.ts < 6e5)) toA(sp, h.id);
@@ -968,7 +980,7 @@
             });
             runQ();
           }
-        } else {
+        } else if (!getRedirectEnable()) {
           document.querySelectorAll("a.au-state[data-na]").forEach((a) => toSpan(a));
         }
       }

@@ -220,8 +220,11 @@ function settings() {
 
 // ========== 主初始化 ==========
 function init() {
-    if (!document.querySelector('#menu-nav-user a[href^="/user/"]')) return;
-    const hw = document.querySelector('a.nav__item[href*="/homework"]');
+    const userLink = document.querySelector('.mp-account-link[href^="/user/"]')
+        || document.querySelector('a[href^="/user/"]');
+    const hasUser = !!userLink;
+    const hw = document.querySelector('a.nav__item[href*="/homework"]')
+        || document.querySelector('a[href*="/homework"]');
     if (hw) {
         const target = getH();
         if (target === 'na_first_class') {
@@ -233,11 +236,26 @@ function init() {
     applyLatestHomework();
     applyRecentTasks();
     replaceBulletin();
-    const dm = document.querySelector('li.nav__list-item[data-dropdown-target="#menu-nav-domain"]');
-    if (dm && !document.getElementById('na-st')) dm.replaceWith(el('li', { id: 'na-st', className: 'nav__list-item' }, el('a', { href: 'javascript:;', className: 'nav__item', textContent: 'Na MarsOJ 设置', onclick: e => { e.preventDefault(); settings(); } })));
-    document.querySelectorAll('.au-state:not([data-na])').forEach(elem => { elem.dataset.na = '1'; if (/未提交|未开始/.test(elem.textContent)) return; markStatus(elem); });
-    if (getRedirectEnable()) {
-        const uid = document.querySelector('#menu-nav-user a[href^="/user/"],a.nav__item[href^="/user/"]')?.getAttribute('href').split('/').pop();
+    if (!document.getElementById('na-st')) {
+        const domainItem = document.querySelector('li.nav__list-item[data-dropdown-target="#menu-nav-domain"]');
+        const settingsLi = el('li', { id: 'na-st', className: 'nav__list-item' },
+            el('a', { href: 'javascript:;', className: 'nav__item', textContent: 'Na MarsOJ 设置', onclick: e => { e.preventDefault(); settings(); } })
+        );
+        if (domainItem) {
+            domainItem.replaceWith(settingsLi);
+        } else {
+            const secondaryNav = document.querySelector('ol.nav__list--secondary');
+            if (secondaryNav) secondaryNav.appendChild(settingsLi);
+        }
+    }
+    document.querySelectorAll('.au-state:not([data-na])').forEach(elem => {
+        elem.dataset.na = '1';
+        if (/未提交|未开始/.test(elem.textContent)) return;
+        markStatus(elem);
+    });
+
+    if (hasUser && getRedirectEnable()) {
+        const uid = (userLink.getAttribute('href') || '').split('/').pop();
         if (uid) {
             const c = getRC();
             document.querySelectorAll('span.au-state[data-na]').forEach(sp => {
@@ -250,7 +268,7 @@ function init() {
             });
             runQ();
         }
-    } else {
+    } else if (!getRedirectEnable()) {
         document.querySelectorAll('a.au-state[data-na]').forEach(a => toSpan(a));
     }
 }
