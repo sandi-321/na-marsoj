@@ -22,6 +22,8 @@ export function clearHomeworkCaches() {
     _recentListCache = null;
     latestHwApplied = false;
     localStorage.removeItem(KHC);
+    localStorage.removeItem('na-latest-hw-cache');
+    localStorage.removeItem('na-recent-list-cache');
 }
 
 export function resetLatestHwFlag() {
@@ -108,6 +110,14 @@ export function getMyClassCid() {
 
 export function getLatestHomeworkInfo() {
     if (_latestHomeworkCache) return Promise.resolve(_latestHomeworkCache);
+    const cached = localStorage.getItem('na-latest-hw-cache');
+    if (cached) {
+        try {
+            const info = JSON.parse(cached);
+            _latestHomeworkCache = info;
+            return Promise.resolve(info);
+        } catch {}
+    }
     return getMyClassCid().then(cid => {
         if (!cid) return null;
         const url = `https://marsoj.cn/homework?tab=class&mode=personal&cid=${cid}&time=all&progress=all&sort=recent&scope=linked&page=1&pageSize=20`;
@@ -135,6 +145,7 @@ export function getLatestHomeworkInfo() {
                         const progress = { submitted: detail.submitted, accepted: detail.accepted, total: detail.total };
                         const info = { id, title, deadline, progress };
                         _latestHomeworkCache = info;
+                        localStorage.setItem('na-latest-hw-cache', JSON.stringify(info));
                         resolve(info);
                     } catch { resolve(null); }
                 },
@@ -148,6 +159,14 @@ let _recentListCache = null;
 
 export function getRecentHomeworkList(limit = 3) {
     if (_recentListCache) return Promise.resolve(_recentListCache.slice(0, limit));
+    const cached = localStorage.getItem('na-recent-list-cache');
+    if (cached) {
+        try {
+            const list = JSON.parse(cached);
+            _recentListCache = list;
+            return Promise.resolve(list.slice(0, limit));
+        } catch {}
+    }
     return getMyClassCid().then(cid => {
         if (!cid) return [];
         const url = `https://marsoj.cn/homework?tab=class&mode=personal&cid=${cid}&time=all&progress=all&sort=recent&scope=linked&page=1&pageSize=20`;
@@ -175,6 +194,7 @@ export function getRecentHomeworkList(limit = 3) {
                             return { id: item.id, title: item.title, deadline: formatDeadline(detail.deadline) };
                         }));
                         _recentListCache = list;
+                        localStorage.setItem('na-recent-list-cache', JSON.stringify(list));
                         resolve(list.slice(0, limit));
                     } catch { resolve([]); }
                 },

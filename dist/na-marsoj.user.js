@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Na MarsOJ
 // @namespace    http://tampermonkey.net/
-// @version      2.9.62
+// @version      2.9.63
 // @author       sandi_123
 // @match        *://marsoj.cn/*
 // @description  这是一个非常强大的MarsOJ优化脚本。
@@ -194,7 +194,7 @@
       KHC = "na_my_class_cid";
       K_UPDATE_INFO = "na_update_info";
       K_AUTO_CHECK = "na_last_auto_check";
-      CUR_VER = "2.9.62";
+      CUR_VER = "2.9.63";
       UPDATE_SOURCES = [
         "https://fastly.jsdelivr.net/gh/sandi-321/na-marsoj@main/dist/na-marsoj.user.js",
         "https://cdn.jsdelivr.net/gh/sandi-321/na-marsoj@main/dist/na-marsoj.user.js",
@@ -321,6 +321,8 @@
     _recentListCache = null;
     latestHwApplied = false;
     localStorage.removeItem(KHC);
+    localStorage.removeItem("na-latest-hw-cache");
+    localStorage.removeItem("na-recent-list-cache");
   }
   function resetLatestHwFlag() {
     latestHwApplied = false;
@@ -423,6 +425,15 @@
   }
   function getLatestHomeworkInfo() {
     if (_latestHomeworkCache) return Promise.resolve(_latestHomeworkCache);
+    const cached = localStorage.getItem("na-latest-hw-cache");
+    if (cached) {
+      try {
+        const info = JSON.parse(cached);
+        _latestHomeworkCache = info;
+        return Promise.resolve(info);
+      } catch (e) {
+      }
+    }
     return getMyClassCid().then((cid) => {
       if (!cid) return null;
       const url = `https://marsoj.cn/homework?tab=class&mode=personal&cid=${cid}&time=all&progress=all&sort=recent&scope=linked&page=1&pageSize=20`;
@@ -448,6 +459,7 @@
               const progress = { submitted: detail.submitted, accepted: detail.accepted, total: detail.total };
               const info = { id, title, deadline, progress };
               _latestHomeworkCache = info;
+              localStorage.setItem("na-latest-hw-cache", JSON.stringify(info));
               resolve(info);
             } catch (e) {
               resolve(null);
@@ -460,6 +472,15 @@
   }
   function getRecentHomeworkList(limit = 3) {
     if (_recentListCache) return Promise.resolve(_recentListCache.slice(0, limit));
+    const cached = localStorage.getItem("na-recent-list-cache");
+    if (cached) {
+      try {
+        const list = JSON.parse(cached);
+        _recentListCache = list;
+        return Promise.resolve(list.slice(0, limit));
+      } catch (e) {
+      }
+    }
     return getMyClassCid().then((cid) => {
       if (!cid) return [];
       const url = `https://marsoj.cn/homework?tab=class&mode=personal&cid=${cid}&time=all&progress=all&sort=recent&scope=linked&page=1&pageSize=20`;
@@ -488,6 +509,7 @@
                 return { id: item.id, title: item.title, deadline: formatDeadline(detail.deadline) };
               }));
               _recentListCache = list;
+              localStorage.setItem("na-recent-list-cache", JSON.stringify(list));
               resolve(list.slice(0, limit));
             } catch (e) {
               resolve([]);
