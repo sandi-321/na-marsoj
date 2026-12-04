@@ -14,7 +14,7 @@ export const K_UPDATE_INFO = 'na_update_info';
 export const K_AUTO_CHECK = 'na_last_auto_check';
 
 // ======== 版本与更新源 ========
-export const CUR_VER = '2.9.63';
+export const CUR_VER = '2.9.64';
 export const UPDATE_SOURCES = [
     'https://fastly.jsdelivr.net/gh/sandi-321/na-marsoj@main/dist/na-marsoj.user.js',
     'https://cdn.jsdelivr.net/gh/sandi-321/na-marsoj@main/dist/na-marsoj.user.js',
@@ -136,7 +136,25 @@ export function applyColorStyle() {
 export function toast(msg, ms = getT()) {
     const tc = document.getElementById('na-tc') || document.body.appendChild(el('div', { id: 'na-tc' }));
     const b = el('button', { className: 'na-cl', textContent: '×' });
-    const t = el('div', { className: 'na-ts' }, el('span', { textContent: msg }), b);
+
+    let contentEl;
+    if (typeof msg === 'object' && msg !== null && msg.title !== undefined) {
+        const wrapper = el('div', { style: 'display:flex;align-items:center;gap:8px;flex:1;min-width:0;' });
+        if (msg.avatar) {
+            wrapper.append(el('img', { src: msg.avatar, style: 'width:32px;height:32px;border-radius:50%;flex-shrink:0;' }));
+        }
+        const textWrapper = el('div', { style: 'display:flex;flex-direction:column;gap:3px;flex:1;min-width:0;' });
+        textWrapper.append(el('div', { textContent: msg.title, style: 'font-weight:600;font-size:14px;line-height:1.2;word-break:break-all;' }));
+        if (msg.body) {
+            textWrapper.append(el('div', { textContent: msg.body, style: 'font-size:12px;color:#aaa;line-height:1.4;white-space:pre-wrap;word-break:break-all;' }));
+        }
+        wrapper.append(textWrapper);
+        contentEl = wrapper;
+    } else {
+        contentEl = el('span', { textContent: msg });
+    }
+    
+    const t = el('div', { className: 'na-ts' }, contentEl, b);
     tc.append(t); void t.offsetHeight; requestAnimationFrame(() => t.classList.add('show'));
     let tm, cl = false, end = () => { if (!cl) { cl = true; clearTimeout(tm); t.classList.remove('show'); setTimeout(() => t.remove(), 250); } };
     const run = () => { if (ms > 0 && !cl) { clearTimeout(tm); tm = setTimeout(end, ms); } };

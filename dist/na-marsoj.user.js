@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Na MarsOJ
 // @namespace    http://tampermonkey.net/
-// @version      2.9.63
+// @version      2.9.64
 // @author       sandi_123
 // @match        *://marsoj.cn/*
 // @description  这是一个非常强大的MarsOJ优化脚本。
@@ -156,7 +156,23 @@
   function toast(msg, ms = getT()) {
     const tc = document.getElementById("na-tc") || document.body.appendChild(el("div", { id: "na-tc" }));
     const b = el("button", { className: "na-cl", textContent: "\xD7" });
-    const t = el("div", { className: "na-ts" }, el("span", { textContent: msg }), b);
+    let contentEl;
+    if (typeof msg === "object" && msg !== null && msg.title !== void 0) {
+      const wrapper = el("div", { style: "display:flex;align-items:center;gap:8px;flex:1;min-width:0;" });
+      if (msg.avatar) {
+        wrapper.append(el("img", { src: msg.avatar, style: "width:32px;height:32px;border-radius:50%;flex-shrink:0;" }));
+      }
+      const textWrapper = el("div", { style: "display:flex;flex-direction:column;gap:3px;flex:1;min-width:0;" });
+      textWrapper.append(el("div", { textContent: msg.title, style: "font-weight:600;font-size:14px;line-height:1.2;word-break:break-all;" }));
+      if (msg.body) {
+        textWrapper.append(el("div", { textContent: msg.body, style: "font-size:12px;color:#aaa;line-height:1.4;white-space:pre-wrap;word-break:break-all;" }));
+      }
+      wrapper.append(textWrapper);
+      contentEl = wrapper;
+    } else {
+      contentEl = el("span", { textContent: msg });
+    }
+    const t = el("div", { className: "na-ts" }, contentEl, b);
     tc.append(t);
     void t.offsetHeight;
     requestAnimationFrame(() => t.classList.add("show"));
@@ -194,7 +210,7 @@
       KHC = "na_my_class_cid";
       K_UPDATE_INFO = "na_update_info";
       K_AUTO_CHECK = "na_last_auto_check";
-      CUR_VER = "2.9.63";
+      CUR_VER = "2.9.64";
       UPDATE_SOURCES = [
         "https://fastly.jsdelivr.net/gh/sandi-321/na-marsoj@main/dist/na-marsoj.user.js",
         "https://cdn.jsdelivr.net/gh/sandi-321/na-marsoj@main/dist/na-marsoj.user.js",
@@ -693,7 +709,7 @@
       initGM();
       GM_addStyle(`
     #na-tc{position:fixed;right:24px;bottom:24px;z-index:1000001;display:flex;flex-direction:column;gap:10px;pointer-events:none}
-    .na-ts{pointer-events:auto;min-width:220px;background:#121214f5;color:#f5f5f5;border:1px solid #4a4a4a;border-radius:2px;padding:12px 16px;box-shadow:0 4px 12px #0004;display:flex;align-items:center;justify-content:space-between;gap:16px;font-size:14px;opacity:0;transform:translate3d(40px,0,0);transition:.25s}
+    .na-ts{pointer-events:auto;min-width:220px;background:#121214f5;color:#f5f5f5;border:1px solid #4a4a4a;border-radius:2px;padding:12px 16px;box-shadow:0 4px 12px #0004;display:flex;align-items:flex-start;justify-content:space-between;gap:16px;font-size:14px;opacity:0;transform:translate3d(40px,0,0);transition:.25s}
     .na-ts.show{opacity:1;transform:none}.na-ts:hover{border-color:#6e6e6e}
     .na-cl{background:none;border:none;color:#888;font-size:18px;line-height:1;cursor:pointer}.na-cl:hover{color:#fff}
     #na-md{position:fixed;inset:0;z-index:1000000;background:#0007;display:flex;align-items:center;justify-content:center}
@@ -948,6 +964,69 @@
         }).catch(() => {
         });
       }
+      function truncateContent(text, maxCharsPerLine = 30, maxLines = 3) {
+        if (!text) return "";
+        let lines = text.split("\n");
+        lines = lines.map((line) => {
+          if (line.length > maxCharsPerLine) {
+            return line.substring(0, maxCharsPerLine) + "...";
+          }
+          return line;
+        });
+        if (lines.length > maxLines) {
+          lines = lines.slice(0, maxLines);
+          lines.push("...");
+        }
+        return lines.join("\n");
+      }
+      function replaceNotification(el2) {
+        var _a, _b, _c, _d;
+        const title = ((_b = (_a = el2.querySelector("h2")) == null ? void 0 : _a.textContent) == null ? void 0 : _b.trim()) || "\u65B0\u6D88\u606F";
+        const pTags = el2.querySelectorAll(".notification-content p");
+        let content = "";
+        if (pTags.length > 0) {
+          content = Array.from(pTags).map((p) => p.textContent.trim()).filter(Boolean).join("\n");
+        } else {
+          const contentDiv = el2.querySelector(".notification-content");
+          if (contentDiv) {
+            const clone = contentDiv.cloneNode(true);
+            (_c = clone.querySelector("h2")) == null ? void 0 : _c.remove();
+            content = clone.innerText.trim();
+          }
+        }
+        content = truncateContent(content, 30, 3);
+        const avatar = ((_d = el2.querySelector("img.avatar")) == null ? void 0 : _d.src) || "";
+        if (el2.parentNode) el2.parentNode.removeChild(el2);
+        toast({ title, body: content, avatar }, 5e3);
+      }
+      function optimizeChatMessages() {
+        if (window._naChatObserver) return;
+        if (!document.getElementById("na-chat-style")) {
+          const style = document.createElement("style");
+          style.id = "na-chat-style";
+          style.textContent = `
+            .na-ts { align-items: flex-start !important; overflow: visible !important; max-height: none !important; }
+        `;
+          document.head.appendChild(style);
+        }
+        document.querySelectorAll("div.notification.avatar.title:not(.na-plugin-notification)").forEach(replaceNotification);
+        const observer = new MutationObserver((mutations) => {
+          mutations.forEach((mutation) => {
+            if (mutation.type !== "childList") return;
+            mutation.addedNodes.forEach((node) => {
+              if (node.nodeType !== Node.ELEMENT_NODE) return;
+              if (node.matches && node.matches("div.notification.avatar.title:not(.na-plugin-notification)")) {
+                replaceNotification(node);
+              }
+              if (node.querySelectorAll) {
+                node.querySelectorAll("div.notification.avatar.title:not(.na-plugin-notification)").forEach(replaceNotification);
+              }
+            });
+          });
+        });
+        observer.observe(document.body, { childList: true, subtree: true });
+        window._naChatObserver = observer;
+      }
       function init() {
         const userLink = document.querySelector('.mp-account-link[href^="/user/"]') || document.querySelector('a[href^="/user/"]');
         const hasUser = !!userLink;
@@ -1005,6 +1084,7 @@
         } else if (!getRedirectEnable()) {
           document.querySelectorAll("a.au-state[data-na]").forEach((a) => toSpan(a));
         }
+        optimizeChatMessages();
       }
       applyColorStyle();
       setTimeout(() => toast("Na MarsOJ\u52A0\u8F7D\u6210\u529F"), 150);

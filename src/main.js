@@ -33,7 +33,7 @@ initGM();
 // 注入样式
 GM_addStyle(`
     #na-tc{position:fixed;right:24px;bottom:24px;z-index:1000001;display:flex;flex-direction:column;gap:10px;pointer-events:none}
-    .na-ts{pointer-events:auto;min-width:220px;background:#121214f5;color:#f5f5f5;border:1px solid #4a4a4a;border-radius:2px;padding:12px 16px;box-shadow:0 4px 12px #0004;display:flex;align-items:center;justify-content:space-between;gap:16px;font-size:14px;opacity:0;transform:translate3d(40px,0,0);transition:.25s}
+    .na-ts{pointer-events:auto;min-width:220px;background:#121214f5;color:#f5f5f5;border:1px solid #4a4a4a;border-radius:2px;padding:12px 16px;box-shadow:0 4px 12px #0004;display:flex;align-items:flex-start;justify-content:space-between;gap:16px;font-size:14px;opacity:0;transform:translate3d(40px,0,0);transition:.25s}
     .na-ts.show{opacity:1;transform:none}.na-ts:hover{border-color:#6e6e6e}
     .na-cl{background:none;border:none;color:#888;font-size:18px;line-height:1;cursor:pointer}.na-cl:hover{color:#fff}
     #na-md{position:fixed;inset:0;z-index:1000000;background:#0007;display:flex;align-items:center;justify-content:center}
@@ -218,6 +218,80 @@ function settings() {
     }).catch(() => {});
 }
 
+// ===== 聊天消息优化：文本截断 =====
+function truncateContent(text, maxCharsPerLine = 30, maxLines = 3) {
+    if (!text) return '';
+    let lines = text.split('\n');
+    lines = lines.map(line => {
+        if (line.length > maxCharsPerLine) {
+            return line.substring(0, maxCharsPerLine) + '...';
+        }
+        return line;
+    });
+    if (lines.length > maxLines) {
+        lines = lines.slice(0, maxLines);
+        lines.push('...');
+    }
+    return lines.join('\n');
+}
+
+// ===== 聊天消息优化：替换原生通知 =====
+function replaceNotification(el) {
+    const title = el.querySelector('h2')?.textContent?.trim() || '新消息';
+    const pTags = el.querySelectorAll('.notification-content p');
+    let content = '';
+    if (pTags.length > 0) {
+        content = Array.from(pTags).map(p => p.textContent.trim()).filter(Boolean).join('\n');
+    } else {
+        const contentDiv = el.querySelector('.notification-content');
+        if (contentDiv) {
+            const clone = contentDiv.cloneNode(true);
+            clone.querySelector('h2')?.remove();
+            content = clone.innerText.trim();
+        }
+    }
+    content = truncateContent(content, 30, 3);
+    const avatar = el.querySelector('img.avatar')?.src || '';
+    if (el.parentNode) el.parentNode.removeChild(el);
+    toast({ title: title, body: content, avatar: avatar }, 5000);
+}
+
+// ===== 聊天消息优化：启动实时监控 =====
+function optimizeChatMessages() {
+    if (window._naChatObserver) return;
+
+    if (!document.getElementById('na-chat-style')) {
+        const style = document.createElement('style');
+        style.id = 'na-chat-style';
+        style.textContent = `
+            .na-ts { align-items: flex-start !important; overflow: visible !important; max-height: none !important; }
+        `;
+        document.head.appendChild(style);
+    }
+
+    document.querySelectorAll('div.notification.avatar.title:not(.na-plugin-notification)')
+        .forEach(replaceNotification);
+
+    const observer = new MutationObserver((mutations) => {
+        mutations.forEach(mutation => {
+            if (mutation.type !== 'childList') return;
+            mutation.addedNodes.forEach(node => {
+                if (node.nodeType !== Node.ELEMENT_NODE) return;
+                if (node.matches && node.matches('div.notification.avatar.title:not(.na-plugin-notification)')) {
+                    replaceNotification(node);
+                }
+                if (node.querySelectorAll) {
+                    node.querySelectorAll('div.notification.avatar.title:not(.na-plugin-notification)')
+                        .forEach(replaceNotification);
+                }
+            });
+        });
+    });
+
+    observer.observe(document.body, { childList: true, subtree: true });
+    window._naChatObserver = observer;
+}
+
 // ========== 主初始化 ==========
 function init() {
     const userLink = document.querySelector('.mp-account-link[href^="/user/"]')
@@ -271,6 +345,7 @@ function init() {
     } else if (!getRedirectEnable()) {
         document.querySelectorAll('a.au-state[data-na]').forEach(a => toSpan(a));
     }
+    optimizeChatMessages();
 }
 
 // ========== 入口 ==========
