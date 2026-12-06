@@ -299,10 +299,10 @@ export function replaceBulletin() {
     newDiv.style.cssText = 'padding:12px 0;font-size:14px;color:#333;line-height:1.8';
     newDiv.innerHTML = `
         <ul style="margin:0;">
-            <li><strong>Na MarsOJ v${CUR_VER} 已发布 🎉</strong><br>新增首页公告展示、自动检查更新等功能，使用体验全面升级。</li>
-            <li><strong>自动更新检测</strong><br>每次打开页面会静默检测新版本，发现新版时会在「设置 → 更新」中显示更新按钮。</li>
-            <li><strong>手动检查更新</strong><br>进入「设置 → 更新」点击检查按钮，同时探测全部线路并取最新版本。</li>
-            <li><strong>问题反馈 / 查看源码</strong><br>欢迎前往 <a href="https://github.com/sandi-321/na-marsoj" target="_blank" style="color:#1677ff">GitHub 仓库</a> 提交 Issue 或参与改进。</li>
+            <li><strong>Na MarsOJ v${CUR_VER} 已发布 🎉</strong><br>新增快捷侧边栏（悬停展开、分类切换、关闭再打开保持状态），左侧箭头一键呼出。</li>
+            <li><strong>题目切换优化</strong><br>题目页的 A/B/C 快捷按钮现在显示题目名字（如「A 上帝与集合的正确用法」），一行一个，超出截断。</li>
+            <li><strong>更新机制</strong><br>页面刷新时静默检测新版，发现更新后在「设置 → 更新」中一键升级；也可手动检查，多线路探测取最新版本。</li>
+            <li><strong>反馈与源码</strong><br>有问题或建议？前往 <a href="https://github.com/sandi-321/na-marsoj" target="_blank" style="color:#1677ff">GitHub 仓库</a> 提交 Issue 或参与改进。</li>
         </ul>
     `;
     emptyDiv.replaceWith(newDiv);
